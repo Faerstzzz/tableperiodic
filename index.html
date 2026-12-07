@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Periodic Table – Interactive Presentation</title>
+<style>
+:root{--bg:#0a0a0a;--fg:#f3f3f3;--mut:#8d8d8d;--card:#151515;--line:#2e2e2e}
+[data-t=l]{--bg:#f3f3f3;--fg:#0a0a0a;--mut:#666;--card:#fff;--line:#cfcfcf}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,"Iowan Old Style","Palatino Linotype",serif;overflow:hidden;transition:background .4s,color .4s}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+h1,h2,h3,.sans{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+h1{font-size:clamp(2.6rem,8vw,5.6rem);letter-spacing:-.04em;line-height:.95;font-weight:800}
+h2{font-size:clamp(1.6rem,3.6vw,2.5rem);letter-spacing:-.03em;font-weight:750}
+.mut{color:var(--mut)}
+#bar{position:fixed;top:0;left:0;height:3px;background:var(--fg);width:0;transition:width .5s;z-index:9}
+.slide{position:absolute;inset:0 0 58px;padding:30px 5vw 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;opacity:0;visibility:hidden;transform:translateY(26px);transition:opacity .5s,transform .5s,visibility .5s;overflow:auto;text-align:center}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide>*{max-width:1100px;width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;text-align:left}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.pop{animation:rise .8s backwards;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.btn{border:1px solid var(--fg);background:none;border-radius:99px;padding:8px 20px;transition:.2s}
+.btn:hover,.btn.on{background:var(--fg);color:var(--bg)}
+/* nav */
+#nav{position:fixed;bottom:0;left:0;right:0;height:58px;display:flex;justify-content:center;align-items:center;gap:14px;z-index:8;background:var(--bg);border-top:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--fg);background:none;padding:0;transition:.3s}
+.dot.on{background:var(--fg);width:26px;border-radius:9px}
+#nav .btn{padding:5px 16px}
+/* title */
+.orbs svg{width:min(46vw,250px)}
+.orb{transform-origin:120px 120px;animation:spin linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nuc{animation:beat 2.4s ease-in-out infinite;transform-origin:120px 120px}
+@keyframes beat{50%{transform:scale(1.12)}}
+.rule{height:2px;background:var(--fg);width:0;margin:6px auto;animation:grow 1.2s .5s forwards}
+.active .rule{animation:grow 1.2s .5s forwards}
+@keyframes grow{to{width:min(60%,420px)}}
+/* anatomy */
+.cell{width:130px;aspect-ratio:1;border:2px solid var(--fg);border-radius:10px;display:grid;place-items:center;position:relative;margin:auto;font:800 3.6rem system-ui}
+.cell i{position:absolute;top:8px;left:12px;font:600 1rem ui-monospace,monospace}
+.cell em{position:absolute;bottom:6px;font:500 .8rem system-ui;font-style:normal}
+.num{font:800 3rem system-ui;letter-spacing:-.03em}
+/* table */
+.pt{display:grid;grid-template-columns:repeat(18,1fr);gap:2px;width:min(94vw,120vh);min-width:660px;container-type:inline-size;max-width:none!important}
+.el{aspect-ratio:1;background:var(--bg2);color:var(--fg2);border:1px solid var(--line);border-radius:3px;position:relative;display:grid;place-items:center;padding:0;transition:transform .15s,opacity .3s}
+.active .el{animation:pp .5s backwards;animation-delay:calc(var(--i)*9ms)}
+@keyframes pp{from{opacity:0;transform:scale(.2)}}
+.el b{font:700 clamp(8px,1.7cqw,22px) system-ui}
+.el i{position:absolute;top:1px;left:3px;font:normal clamp(5px,.75cqw,10px) ui-monospace,monospace}
+.el:hover{transform:scale(1.4);z-index:3;box-shadow:0 0 0 2px var(--fg)}
+.el.sel{outline:2px solid var(--fg);outline-offset:2px;z-index:2}
+.el.dim{opacity:.12}
+.ph{border:1px dashed var(--mut);border-radius:3px;display:grid;place-items:center;font:clamp(5px,.8cqw,10px) system-ui;color:var(--mut)}
+#det{grid-area:1/3/4/13;display:flex;align-items:center;gap:2cqw;text-align:left;border:1px solid var(--line);border-radius:10px;padding:1cqw 2cqw;background:var(--card)}
+#det svg{height:100%;max-height:10cqw;aspect-ratio:1}
+#det .big{font:800 clamp(30px,6.5cqw,90px)/1 system-ui;min-width:8cqw}
+#det h3{font-size:clamp(14px,2.2cqw,30px)}
+#det p{font-size:clamp(9px,1.1cqw,15px);line-height:1.4}
+.leg{grid-area:8/1/9/-1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:8px 0}
+.leg button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;border-radius:99px;padding:2px 10px 2px 4px;font:clamp(9px,1cqw,13px) system-ui}
+.leg button.on{border-color:var(--fg)}
+.leg s{width:14px;height:14px;border-radius:50%;border:1px solid var(--mut)}
+/* apps */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:22px 12px}
+.app{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:9px;font:600 .9rem system-ui}
+.app i{width:78px;height:78px;border-radius:22px;border:1.5px solid var(--fg);background:var(--card);display:grid;place-items:center;font:700 1.25rem ui-monospace,monospace;font-style:normal;transition:.25s cubic-bezier(.3,1.6,.5,1)}
+.app:hover i,.app:focus-visible i{transform:translateY(-8px) rotate(-4deg) scale(1.08);background:var(--fg);color:var(--bg)}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:20;padding:20px}
+#modal.open{display:grid}
+#modal .card{max-width:480px;animation:rise .35s;background:var(--bg);border-color:var(--fg)}
+#modal p{margin:10px 0 16px}
+/* build atom */
+.row{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;align-items:center}
+.row svg{width:min(70vw,320px)}
+input[type=range]{width:100%;accent-color:var(--fg)}
+table{border-collapse:collapse;width:100%;font-family:system-ui;font-size:.95rem}
+td{border-top:1px solid var(--line);padding:5px 0}td+td{text-align:right;font-weight:700}
+/* trends */
+#tg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;width:min(100%,430px);margin:auto}
+#tg div{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;transition:background .7s}
+.arrow{font:800 2.4rem system-ui;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(6px)}}
+/* quiz */
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:none;font-family:system-ui;transition:.2s}
+.opt:hover:not([disabled]){border-color:var(--fg);transform:translateX(5px)}
+.opt.ok{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.opt.no{text-decoration:line-through;opacity:.5;border-style:dashed}
+#quiz ol{padding-left:22px;font-size:.92rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+
+<!-- 1 TITLE -->
+<section class="slide active">
+  <div class="orbs" id="titleAtom"></div>
+  <h1>The Periodic Table</h1>
+  <div class="rule"></div>
+  <p class="mut">Basic Chemistry · an interactive guide to the 118 elements</p>
+  <div><button class="btn" onclick="go(1)">Start</button></div>
+  <p class="mut sans" style="font-size:.85rem">Navigate with ← → keys, swipe-free buttons below, or the dots.</p>
+</section>
+
+<!-- 2 BASICS -->
+<section class="slide">
+  <h2>One chart, three ideas</h2>
+  <div class="row">
+    <div class="cell pop"><i>6</i>C<em>Carbon</em></div>
+    <div style="text-align:left;max-width:300px" class="pop" style="--d:.2s">
+      <p><b class="sans">Top-left:</b> atomic number, the count of protons.</p>
+      <p><b class="sans">Centre:</b> the chemical symbol.</p>
+      <p><b class="sans">Bottom:</b> the element’s name.</p>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card pop" style="--d:.1s"><div class="num"><span data-n="118">0</span></div><b class="sans">elements</b><p class="mut">Each has a unique number of protons, listed in order from 1 (hydrogen) to 118 (oganesson).</p></div>
+    <div class="card pop" style="--d:.25s"><div class="num"><span data-n="18">0</span></div><b class="sans">groups (columns)</b><p class="mut">Elements in the same group have the same number of outer electrons, so they react in similar ways.</p></div>
+    <div class="card pop" style="--d:.4s"><div class="num"><span data-n="7">0</span></div><b class="sans">periods (rows)</b><p class="mut">The period number tells you how many electron shells an atom has.</p></div>
+  </div>
+</section>
+
+<!-- 3 TABLE -->
+<section class="slide">
+  <h2 style="font-size:clamp(1.2rem,2.4vw,1.8rem)">Explore the table: click any element</h2>
+  <div class="pt" id="pt">
+    <div id="det"></div>
+    <div class="leg" id="leg"></div>
+  </div>
+</section>
+
+<!-- 4 APPS -->
+<section class="slide">
+  <h2>Concept launcher</h2>
+  <p class="mut">Tap an icon to open a short explanation. Some link back to the interactive slides.</p>
+  <div class="apps" id="apps"></div>
+</section>
+
+<!-- 5 BUILD AN ATOM -->
+<section class="slide">
+  <h2>Build an atom</h2>
+  <div class="row">
+    <div id="bigAtom"></div>
+    <div style="width:min(90vw,330px);text-align:left">
+      <div class="sans" style="font-size:3rem;font-weight:800;line-height:1" id="bn"></div>
+      <p class="mut" id="bz"></p>
+      <input type="range" id="rg" min="1" max="18" value="11" aria-label="Number of protons">
+      <div style="display:flex;justify-content:space-between;margin:8px 0 14px"><button class="btn" id="mi">− proton</button><button class="btn" id="pl">+ proton</button></div>
+      <table id="bt"></table>
+    </div>
+  </div>
+</section>
+
+<!-- 6 TRENDS -->
+<section class="slide">
+  <h2>Periodic trends</h2>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap" id="tb"></div>
+  <div class="row" style="gap:24px">
+    <div style="width:min(92vw,450px)"><p class="mut sans" style="font-size:.8rem;text-align:left">Groups 1 → 18 across · Periods 1 → 6 down · lighter = higher value</p><div id="tg"></div></div>
+    <div style="max-width:320px;text-align:left"><div class="arrow" id="ar"></div><h3 id="tn"></h3><p id="tt"></p></div>
+  </div>
+</section>
+
+<!-- 7 QUIZ -->
+<section class="slide">
+  <h2>Practice: 15 questions</h2>
+  <div class="card" id="quiz" style="max-width:720px"></div>
+</section>
+
+<!-- 8 END -->
+<section class="slide">
+  <h2>Key takeaways</h2>
+  <div class="g3" style="text-align:left">
+    <div class="card pop"><b class="sans">Order</b><p>Elements are arranged by atomic number, the number of protons.</p></div>
+    <div class="card pop" style="--d:.15s"><b class="sans">Pattern</b><p>Groups share valence electrons, so they share chemistry.</p></div>
+    <div class="card pop" style="--d:.3s"><b class="sans">Trends</b><p>Size, ionization energy and electronegativity change predictably across and down.</p></div>
+  </div>
+  <div><button class="btn" onclick="go(0)">Back to start</button></div>
+</section>
+
+<div id="modal" onclick="if(event.target==this)this.classList.remove('open')"><div class="card" id="mc"></div></div>
+
+<nav id="nav">
+  <button class="btn" onclick="go(cur-1)" aria-label="Previous slide">‹</button>
+  <span id="dots" style="display:flex;gap:8px"></span>
+  <button class="btn" onclick="go(cur+1)" aria-label="Next slide">›</button>
+  <button class="btn" id="th" aria-label="Toggle light or dark">◐</button>
+</nav>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const N="H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon,Na Sodium,Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulfur,Cl Chlorine,Ar Argon,K Potassium,Ca Calcium,Sc Scandium,Ti Titanium,V Vanadium,Cr Chromium,Mn Manganese,Fe Iron,Co Cobalt,Ni Nickel,Cu Copper,Zn Zinc,Ga Gallium,Ge Germanium,As Arsenic,Se Selenium,Br Bromine,Kr Krypton,Rb Rubidium,Sr Strontium,Y Yttrium,Zr Zirconium,Nb Niobium,Mo Molybdenum,Tc Technetium,Ru Ruthenium,Rh Rhodium,Pd Palladium,Ag Silver,Cd Cadmium,In Indium,Sn Tin,Sb Antimony,Te Tellurium,I Iodine,Xe Xenon,Cs Caesium,Ba Barium,La Lanthanum,Ce Cerium,Pr Praseodymium,Nd Neodymium,Pm Promethium,Sm Samarium,Eu Europium,Gd Gadolinium,Tb Terbium,Dy Dysprosium,Ho Holmium,Er Erbium,Tm Thulium,Yb Ytterbium,Lu Lutetium,Hf Hafnium,Ta Tantalum,W Tungsten,Re Rhenium,Os Osmium,Ir Iridium,Pt Platinum,Au Gold,Hg Mercury,Tl Thallium,Pb Lead,Bi Bismuth,Po Polonium,At Astatine,Rn Radon,Fr Francium,Ra Radium,Ac Actinium,Th Thorium,Pa Protactinium,U Uranium,Np Neptunium,Pu Plutonium,Am Americium,Cm Curium,Bk Berkelium,Cf Californium,Es Einsteinium,Fm Fermium,Md Mendelevium,No Nobelium,Lr Lawrencium,Rf Rutherfordium,Db Dubnium,Sg Seaborgium,Bh Bohrium,Hs Hassium,Mt Meitnerium,Ds Darmstadtium,Rg Roentgenium,Cn Copernicium,Nh Nihonium,Fl Flerovium,Mc Moscovium,Lv Livermorium,Ts Tennessine,Og Oganesson".split(",").map(s=>{const i=s.indexOf(" ");return[s.slice(0,i),s.slice(i+1)]});
+const CATS=["Alkali metal","Alkaline earth metal","Transition metal","Post-transition metal","Metalloid","Nonmetal","Halogen","Noble gas","Lanthanide","Actinide"];
+function cat(z){
+ if([3,11,19,37,55,87].includes(z))return 0;
+ if([4,12,20,38,56,88].includes(z))return 1;
+ if(z>=57&&z<=71)return 8; if(z>=89&&z<=103)return 9;
+ if([2,10,18,36,54,86,118].includes(z))return 7;
+ if([9,17,35,53,85,117].includes(z))return 6;
+ if([5,14,32,33,51,52].includes(z))return 4;
+ if([1,6,7,8,15,16,34].includes(z))return 5;
+ if((z>=21&&z<=30)||(z>=39&&z<=48)||(z>=72&&z<=80)||(z>=104&&z<=112))return 2;
+ return 3}
+function pos(z){
+ if(z==1)return[1,1];if(z==2)return[1,18];
+ if(z<=4)return[2,z-2];if(z<=10)return[2,z+8];
+ if(z<=12)return[3,z-10];if(z<=18)return[3,z];
+ if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];
+ if(z<=56)return[6,z-54];if(z<=71)return[9,z-54];
+ if(z<=86)return[6,z-68];if(z<=88)return[7,z-86];
+ if(z<=103)return[10,z-86];return[7,z-100]}
+const shade=k=>12+k*9;
+
+/* atom drawing (accurate shells for Z ≤ 18) */
+function shells(z){return[Math.min(z,2),Math.min(Math.max(z-2,0),8),Math.max(z-10,0)]}
+function atom(z){let g='';shells(z).forEach((e,i)=>{const r=36+i*27;
+ g+=`<circle cx="120" cy="120" r="${r}" fill="none" stroke="var(--mut)" stroke-width=".7" stroke-dasharray="2 4"/>`;
+ if(e){g+=`<g class="orb" style="animation-duration:${6+i*4}s;animation-direction:${i%2?'reverse':'normal'}">`;
+  for(let j=0;j<e;j++){const a=2*Math.PI*j/e;g+=`<circle cx="${(120+r*Math.cos(a)).toFixed(1)}" cy="${(120+r*Math.sin(a)).toFixed(1)}" r="4.5" fill="var(--fg)"/>`}g+='</g>'}});
+ return`<svg viewBox="0 0 240 240" role="img" aria-label="Bohr model of ${N[z-1][1]}"><circle class="nuc" cx="120" cy="120" r="19" fill="var(--fg)"/><text x="120" y="126" text-anchor="middle" font-size="16" font-weight="800" font-family="system-ui" fill="var(--bg)">${N[z-1][0]}</text>${g}</svg>`}
+
+/* navigation */
+let cur=0;const S=$$('.slide');
+S.forEach((_,i)=>{const d=document.createElement('button');d.className='dot';d.setAttribute('aria-label','Slide '+(i+1));d.onclick=()=>go(i);$('#dots').append(d)});
+function go(n){cur=Math.max(0,Math.min(S.length-1,n));S.forEach((s,i)=>s.classList.toggle('active',i==cur));
+ $('#bar').style.width=(cur/(S.length-1)*100)+'%';$$('.dot').forEach((d,i)=>d.classList.toggle('on',i==cur));
+ if(cur==1)count()}
+document.addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(cur+1);if(e.key=='ArrowLeft')go(cur-1);if(e.key=='Escape')$('#modal').classList.remove('open')});
+$('#th').onclick=()=>{const r=document.documentElement;r.dataset.t=r.dataset.t=='l'?'':'l'};
+function count(){$$('[data-n]').forEach(el=>{const t=+el.dataset.n,t0=performance.now();(function f(t1){const p=Math.min((t1-t0)/1200,1);el.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}
+
+/* title atom */
+$('#titleAtom').innerHTML=atom(6);
+
+/* periodic table */
+const pt=$('#pt');let filt=null;
+N.forEach(([s,n],i)=>{const z=i+1,[r,c]=pos(z),k=cat(z),L=shade(k),d=document.createElement('button');
+ d.className='el';d.id='e'+z;d.dataset.k=k;d.setAttribute('aria-label',`${n}, atomic number ${z}`);
+ d.style.cssText=`grid-row:${r};grid-column:${c};--bg2:hsl(0 0% ${L}%);--fg2:${L>52?'#000':'#fff'};--i:${i}`;
+ d.innerHTML=`<i>${z}</i><b>${s}</b>`;d.onclick=()=>show(z);pt.append(d)});
+[[6,'57–71'],[7,'89–103']].forEach(([r,t])=>{const d=document.createElement('div');d.className='ph';d.style.cssText=`grid-row:${r};grid-column:3`;d.textContent=t;pt.append(d)});
+function show(z){const[s,n]=N[z-1],[r,c]=pos(z),k=cat(z),f=r>8,p=f?(z<72?6:7):r,
+ g=f?'f-block':c,v=f?'—':(k==2?'varies':(z==2?2:(c<=2?c:c-10)));
+ $$('.el.sel').forEach(e=>e.classList.remove('sel'));$('#e'+z).classList.add('sel');
+ $('#det').innerHTML=`<div class="big">${s}</div><div><h3>${n}</h3><p>Atomic number ${z} · ${CATS[k]}</p><p>Period ${p} · Group ${g} · Valence electrons: ${v}</p><p class="mut">${z<=18?'Animated shell model →':'Shell animation is available for elements 1–18.'}</p></div>${z<=18?atom(z):''}`}
+show(6);
+CATS.forEach((c,k)=>{const b=document.createElement('button');b.innerHTML=`<s style="background:hsl(0 0% ${shade(k)}%)"></s>${c}`;
+ b.onclick=()=>{filt=filt===k?null:k;$$('#leg button').forEach((x,i)=>x.classList.toggle('on',i===filt));
+ $$('.el').forEach(e=>e.classList.toggle('dim',filt!==null&&+e.dataset.k!==filt))};$('#leg').append(b)});
+
+/* concept launcher */
+const C=[
+['p⁺','Atomic structure','Atoms have a nucleus of protons (positive) and neutrons (neutral), surrounded by electrons (negative). The number of protons is the atomic number and defines the element.',4],
+['e⁻','Electron configuration','Electrons fill shells from the inside out: 2 in the first shell, up to 8 in the second and third (for the first 18 elements). The outer electrons, called valence electrons, control how an element reacts.',4],
+['Ⅰ–⒅','Groups and families','Columns are groups. Elements in a group have the same number of valence electrons, so they behave alike. Alkali metals are soft and very reactive; noble gases are almost completely unreactive.',2],
+['↗','Periodic trends','Across a period, atoms get smaller and hold their electrons more tightly. Down a group, atoms get larger and lose electrons more easily.',5],
+['M|N','Metals and nonmetals','A zig-zag line separates metals (left: shiny, conduct electricity, lose electrons) from nonmetals (right: brittle, gain electrons). Metalloids sit on the line with mixed properties.',2],
+['–','Chemical bonding','Atoms bond to reach a full outer shell. Metals give electrons to nonmetals to form ionic bonds (NaCl). Nonmetals share electrons in covalent bonds (H₂O).',null],
+['Z/A','Isotopes','Isotopes are atoms of the same element (same protons) with different numbers of neutrons, such as carbon-12 and carbon-14. Atomic mass is the weighted average of an element’s isotopes.',null],
+['1869','History','Mendeleev (1869) arranged elements by atomic mass and predicted undiscovered ones. Moseley (1913) showed that atomic number is the real ordering principle, giving us today’s table.',1]];
+C.forEach(([ic,t,tx,to])=>{const b=document.createElement('button');b.className='app';b.innerHTML=`<i>${ic}</i>${t}`;
+ b.onclick=()=>{$('#mc').innerHTML=`<h3>${t}</h3><p>${tx}</p><div style="display:flex;gap:10px">${to!==null?`<button class="btn" id="mgo">Try it on slide ${to+1}</button>`:''}<button class="btn" id="mcl">Close</button></div>`;
+ $('#modal').classList.add('open');$('#mcl').focus();$('#mcl').onclick=()=>$('#modal').classList.remove('open');
+ if(to!==null)$('#mgo').onclick=()=>{$('#modal').classList.remove('open');go(to)}};$('#apps').append(b)});
+
+/* build an atom */
+function build(z){z=+z;$('#rg').value=z;$('#bigAtom').innerHTML=atom(z);const sh=shells(z).filter(Boolean);
+ $('#bn').textContent=N[z-1][0]+' · '+N[z-1][1];$('#bz').textContent='Drag the slider to add protons (and electrons).';
+ $('#bt').innerHTML=`<tr><td>Protons = atomic number</td><td>${z}</td></tr><tr><td>Electrons (neutral atom)</td><td>${z}</td></tr><tr><td>Shell arrangement</td><td>${sh.join(', ')}</td></tr><tr><td>Valence electrons</td><td>${sh[sh.length-1]}</td></tr><tr><td>Type</td><td>${CATS[cat(z)]}</td></tr>`}
+$('#rg').oninput=e=>build(e.target.value);$('#pl').onclick=()=>build(Math.min(18,+$('#rg').value+1));$('#mi').onclick=()=>build(Math.max(1,+$('#rg').value-1));build(11);
+
+/* trends */
+const TR={
+ r:['Atomic radius','↓ ←','Atoms get bigger going down a group (more shells) and smaller going left to right across a period (more protons pull the shells in).',(r,c)=>r/5*.65+(7-c)/7*.35],
+ i:['Ionization energy','↑ →','The energy needed to remove an electron rises going up a group and across a period, because outer electrons are closer and held more tightly.',(r,c)=>(5-r)/5*.5+c/7*.5],
+ e:['Electronegativity','↑ →','The pull on shared electrons rises up a group and across a period. Fluorine is the highest of all. Noble gases are usually left out.',(r,c)=>(5-r)/5*.5+Math.min(c,6)/6*.5]};
+for(let i=0;i<48;i++)$('#tg').append(document.createElement('div'));
+Object.entries(TR).forEach(([k,v])=>{const b=document.createElement('button');b.className='btn';b.textContent=v[0];b.onclick=()=>trend(k);b.dataset.k=k;$('#tb').append(b)});
+function trend(k){const v=TR[k];$$('#tb .btn').forEach(b=>b.classList.toggle('on',b.dataset.k==k));
+ $$('#tg div').forEach((d,i)=>d.style.background=`hsl(0 0% ${10+v[3](Math.floor(i/8),i%8)*80}%)`);
+ $('#ar').textContent=v[1];$('#tn').textContent=v[0];$('#tt').textContent=v[2]}
+trend('r');
+
+/* quiz */
+const Q=[
+['The atomic number of an element equals the number of its…',['Neutrons','Protons','Electron shells','Isotopes'],1,'Atomic number (Z) is the number of protons, and it defines the element.'],
+['How many groups (columns) and periods (rows) does the modern periodic table have?',['18 groups, 7 periods','7 groups, 18 periods','8 groups, 8 periods','16 groups, 6 periods'],0,'The standard table has 18 groups and 7 periods.'],
+['Who published the first widely accepted periodic table in 1869?',['Dalton','Bohr','Mendeleev','Rutherford'],2,'Dmitri Mendeleev ordered elements by atomic mass and left gaps for undiscovered ones.'],
+['Today, the elements are arranged in order of increasing…',['Atomic mass','Atomic number','Density','Melting point'],1,'Moseley showed in 1913 that atomic number is the true ordering principle.'],
+['Which of these is a noble gas?',['Chlorine','Sodium','Argon','Oxygen'],2,'Argon (Ar) is in group 18, with a full outer shell, so it is very unreactive.'],
+['Group 1 elements (except hydrogen) are called…',['Halogens','Alkali metals','Alkaline earth metals','Transition metals'],1,'Li, Na, K, Rb, Cs and Fr are the alkali metals. All have one valence electron.'],
+['Which element is a halogen?',['Chlorine','Neon','Calcium','Carbon'],0,'Halogens are in group 17: F, Cl, Br, I, At and Ts.'],
+['Moving left to right across a period, atomic radius generally…',['Increases','Stays the same','Decreases','Doubles'],2,'More protons pull the electrons closer while the number of shells stays the same.'],
+['Which element has the highest electronegativity?',['Fluorine','Oxygen','Caesium','Helium'],0,'Fluorine is the most electronegative element.'],
+['The chemical symbol for iron is…',['Ir','In','I','Fe'],3,'Fe comes from the Latin word ferrum.'],
+['How many valence electrons do group 17 elements have?',['1','5','7','8'],2,'Group 17 elements have 7 valence electrons, so they need just one more to fill the shell.'],
+['Which of these is a metalloid?',['Silicon','Sulfur','Sodium','Scandium'],0,'Silicon sits on the metal/nonmetal dividing line and is a semiconductor.'],
+['Going down a group, first ionization energy generally…',['Increases','Decreases','Stays constant','Becomes zero'],1,'Outer electrons are farther from the nucleus and more shielded, so they are easier to remove.'],
+['An atom has the electron arrangement 2, 8, 1. Which element is it?',['Lithium','Magnesium','Sodium','Potassium'],2,'2 + 8 + 1 = 11 electrons, so Z = 11, which is sodium (group 1, period 3).'],
+['Isotopes of an element have the same number of … but different numbers of …',['neutrons / protons','protons / neutrons','electrons / protons','protons / electrons'],1,'For example, carbon-12 and carbon-14 both have 6 protons but different neutron counts.']];
+let qi=0,sc=0,dn=false;
+function rq(){const b=$('#quiz');
+ if(qi>=Q.length){b.innerHTML=`<h3>Your score: ${sc} / ${Q.length}</h3><p class="mut" style="margin:6px 0 10px">${sc>=12?'Excellent work!':sc>=8?'Good progress. Review the answer key below.':'Keep practising. Re-explore slides 3–6, then try again.'}</p><b class="sans">Answer key</b><ol>${Q.map(q=>`<li><b>${q[1][q[2]]}</b>: ${q[0]}</li>`).join('')}</ol><p><button class="btn" id="rt" style="margin-top:12px">Retry quiz</button></p>`;
+  $('#rt').onclick=()=>{qi=0;sc=0;rq()};return}
+ const q=Q[qi];dn=false;
+ b.innerHTML=`<p class="mut sans" style="font-size:.85rem">Question ${qi+1} of ${Q.length} · Score ${sc}</p><h3 style="margin:6px 0 10px">${q[0]}</h3>${q[1].map((o,i)=>`<button class="opt" data-i="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}<div id="fb" style="min-height:3em"></div>`;
+ $$('.opt').forEach(o=>o.onclick=()=>{if(dn)return;dn=true;const i=+o.dataset.i;
+  $$('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i==q[2])x.classList.add('ok')});
+  if(i==q[2])sc++;else{o.classList.add('no')}
+  $('#fb').innerHTML=`<p><b class="sans">${i==q[2]?'Correct.':'Not quite. The answer is '+String.fromCharCode(65+q[2])+'.'}</b> ${q[3]}</p><button class="btn" id="nx">${qi==Q.length-1?'See results':'Next question'}</button>`;
+  $('#nx').onclick=()=>{qi++;rq()}})}
+rq();go(0);
+</script>
+</body>
+</html>
